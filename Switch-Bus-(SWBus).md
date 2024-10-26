@@ -1,5 +1,3 @@
-# Overview
-
 SWBus is a high-performance and scalable message channel for SONiC internal services. It is designed to provide an easy-to-use interface for the intra/inter-switch communication for the internal services.
 
 At its core, it provides a mesh network between all switches, and help with the message routing and forwarding between the switches.

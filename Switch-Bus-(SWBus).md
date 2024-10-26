@@ -188,11 +188,60 @@ The life of a packet is as follows:
 
 # Network management
 
+## Route scope
+
+As we can see in the service path and message routing defined above, in `swbusd`, a route / service path can be at regional level, or down to service level, so not all routes needs to be sends to its peer.
+
+To control how wide a route will be broadcast, we have a scope defined for each route. When we add a route in `swbusd`, such as new service id or new peer being added, it will check the scope and broadcast the new route based on the scope:
+
+- NODE: The route will not be sent to any peer.
+- CLUSTER: The route will be sent to all peer in the same cluster.
+- REGION: The route will be sent to all peer in the same region.
+- GLOBAL: The route will be sent to all peers.
+
+```protobuf
+```
+
 ## Initial network setup
 
-## Route exchange
+When `swbusd` is launched, it will read the configuration of the network it tries to build, which contains all the peer information. Each peer will contain the following key information:
+
+- IP endpoint of the peer `swbusd` gRPC server
+- Service Path of the peer, with the region id, cluster id and node id. No service locator or resource location will be provided.
+
+```yaml
+ids:
+- region-a/cluster-a/10.0.0.1-dpu0
+peers:
+- id: region-a/cluster-a/10.0.0.2-dpu0
+  endpoint: 10.0.0.2:8000
+- id: region-a/cluster-a/10.0.0.2-dpu1
+  endpoint: 10.0.0.2:8001
+...
+```
+
+After initial setup, the network will be setup with routes in each `swbusd` setup as below:
+
+```mermaid
+```
+
+## Service locator announcement 
+
+Once the endpoints are connected, all services will start to connect to `swbusd` and announce the service locators.
+
+
+
+
+```mermaid
+```
 
 # Failure handling
+
+# Debug infra
+
+## Ping
+
+## Trace Route
 
 # Switch Bus Core
 

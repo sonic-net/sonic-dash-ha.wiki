@@ -4,7 +4,7 @@ At its core, it provides a mesh network between all switches, and help with the 
 
 SWBus is built on top of the [gRPC](https://grpc.io/) framework and doesn't have any limitation on the message serialization for its payload.
 
-## Top level concepts
+# Top level concepts
 
 The SWBus is composed of the following components:
 
@@ -128,7 +128,7 @@ message ServicePath {
 }
 ```
 
-## Network topology
+# Network topology
 
 Once the network is setup, it will form a mesh network between all the switches. Each switch will maintain a list of routes that points to each other, so that the message can be routed to the correct destination.
 
@@ -139,7 +139,7 @@ graph LR
 
 ```
 
-## Message routing
+# Message routing
 
 All messages in SWBus are unicast messages and routed based on the service path. 
 
@@ -186,15 +186,15 @@ The life of a packet is as follows:
   - We will find the message handler for ENI resource 0a1b2c3d4e5f6, so we will forward the message there.
 - Upon receiving the message, the receiver can optionally respond a ACK message back to the sender after delivery, which goes through similar routing process.
 
-## Network management
+# Network management
 
-### Initial network setup
+## Initial network setup
 
-### Route exchange
+## Route exchange
 
-## Failure handling
+# Failure handling
 
-## Switch Bus Core
+# Switch Bus Core
 
 On high level, the architecture of the switch bus core is shown as below.
 
@@ -224,7 +224,3 @@ classDiagram
     SwbusConnProxy .. SwbusConnWorker : Queue message to worker\nvia mpsc channel
     SwbusConnWorker --> SwbusMultiplexer : Forward message to Mux\nfor message forwarding
 ```
-
-## Getting Started
-
-To get started, please refer to the [DASH HA (High Availability) README](https://github.com/sonic-net/sonic-dash-ha/blob/master/README.md).

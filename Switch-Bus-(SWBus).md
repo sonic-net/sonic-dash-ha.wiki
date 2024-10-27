@@ -107,7 +107,7 @@ We can also add dedicated message filters in `swbus-api` in order to implement t
 
 | Region ID | Cluster ID | Node Id | Service Type | Service Id | Resource Type | Resource Id |
 |-----------|------------|---------|--------------|------------|--------------|------------|
-| region-b  | switch-cluster-b | 10.0.0.2-dpu1 | redis | 0 | APPL.SOME_TABLE | some_key:some_subkey |
+| region-b  | switch-cluster-b | 10.0.0.2-dpu1 | redis | APPL.SOME_TABLE | data | some_key:some_subkey |
 
 The service path can be represented as this string: `region-b/switch-cluster-b/10.0.0.2-dpu1/redis/0/APPL.SOME_TABLE/some_key:some_subkey`.
 

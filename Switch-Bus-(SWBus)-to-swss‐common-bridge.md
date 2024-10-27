@@ -1,1 +1,88 @@
 # Overview
+
+To help unify the communication channel for all the resources within a service, `swbus-api-swss` crate provides a message filter that adapts the swbus message to the swss-common message.
+
+> NOTE: Message filter is only available within `swbus-api`, hence it is in-service only and will not be exposed to `swbusd` and anywhere outside.
+
+# Service path for swss-common channels
+
+The swss-common channels are usually defined as singled-direction channels but works in pair, such as: ProducerStateTable and ConsumerStateTable. Both of them are sharing the same underlying redis key/entry but acting as producer and consumer respectively.
+
+Hence, for each pair of swss-common channels, we can define a single service path for communication and use them in both sides of services if needed. For example:
+
+<table>
+    <tr>
+        <th>Region ID</th>
+        <th>Cluster ID</th>
+        <th>Node Id</th>
+        <th colspan="2">Service Locator</th>
+        <th colspan="2">Resource Locator</th>
+    </tr>
+    <tr>
+        <th>Region ID</th>
+        <th>Cluster ID</th>
+        <th>Node Id</th>
+        <th>Service Type</th>
+        <th>Service Id</th>
+        <th>Resource Type</th>
+        <th>Resource Id</th>
+    </tr>
+    <tr>
+        <td>region-a</td>
+        <td>switch-cluster-a</td>
+        <td>10.0.0.1-dpu0</td>
+        <td>redis</td>
+        <td>APPL.SOME_TABLE</td>
+        <td>data</td>
+        <td>some_key:some_subkey</td>
+    </tr>
+</table>
+
+# Channel initialization
+
+Same as the usage of swss-common, while the service starts to launch, we will create the list of channels that the service will use. These channels will be registered into the SwbusSwssFilter with metadata, so we can use them for message routing later.
+
+## Producer channels
+
+Producer channels are outgoing channels that the service will use to send messages to other services. For reach producer channel, we need to have the service path defined at service level, so `swss-api` can use it to route the message to the correct destination.
+
+```rust
+let redis = Redis::start();
+let db = DbConnector::new_unix(0, &redis.sock, 0);
+let pst = ProducerStateTable::new(db.clone(), "my_table");
+let svc_path = ServicePath::with_service("region-a", "switch-cluster-a", "10.0.0.1-dpu0", "redis", "APPL.my_table");
+let swss_filter = SwbusSwssFilter::with_producer(svc_path, pst).build();
+// Register the filter to the swbus-api
+```
+
+## Consumer channels
+
+Consumer channels are incoming channels that the service will use to receive messages from other services. For each consumer channel, we need to define:
+
+1. The service path defined at service level, so `swss-api` can use it to specify where the message is coming from.
+2. The callback function that used for creating the destination service path, when a message is received from the consumer channel, so `swss-api` can use it to route the message to the correct destination.
+
+```rust
+let redis = Redis::start();
+let db = DbConnector::new_unix(0, &redis.sock, 0);
+let cst = ConsumerStateTable::new(db.clone(), "my_table");
+let svc_path = ServicePath::with_service("region-a", "switch-cluster-a", "10.0.0.1-dpu0", "redis", "APPL.my_table");
+let swss_filter = SwbusSwssFilter::with_consumer(svc_path, cst, |msg| {
+    // Create the destination service path based on the message
+    // For example, the message is coming from the same service
+    ServicePath::with_service("region-a", "switch-cluster-a", "10.0.0.1-dpu0", "hamgrd", "0", "hascope", msg.get_key())
+}).build();
+// Register the filter to the swbus-api
+```
+
+# Message routing and processing
+
+## Channel lookup for producer channels
+
+Once the producer channel `set` function is called, the swss message filter will generate the ACK message and send it back to the service, which indicates the message is successfully written in the channel.
+
+If sender didn't receive the ACK message and timed out, it should retry the message sending.
+
+## Message dispatching for consumer channels
+
+

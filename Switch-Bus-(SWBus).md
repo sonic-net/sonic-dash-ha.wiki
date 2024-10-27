@@ -262,6 +262,8 @@ To work with the scope, each connection will also have a type defined that match
 - Region: This connection is coming from the same region.
 - Global: This connection is coming from different regions.
 
+# Network setup
+
 ## Initial network setup
 
 When `swbusd` is launched, it will read the network configuration, such as routes needs to be announced, and all peers it needs to connect.

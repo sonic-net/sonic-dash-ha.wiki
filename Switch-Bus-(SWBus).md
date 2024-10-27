@@ -1,3 +1,5 @@
+# Overview
+
 SWBus is a high-performance and scalable message channel for SONiC internal services. It is designed to provide an easy-to-use interface for the intra/inter-switch communication for the internal services.
 
 At its core, it provides a mesh network between all switches, and help with the message routing and forwarding between the switches.
@@ -139,9 +141,9 @@ graph LR
 
 ```
 
-# Message routing
+## Message routing
 
-All messages in SWBus are unicast messages and routed based on the service path. 
+All messages in SWBus are unicast messages and routed based on the service path.
 
 When a message is routed in the similar way as longest prefix match, it will:
 
@@ -188,64 +190,28 @@ The life of a packet is as follows:
 
 # Network management
 
-## Route scope
+## Connection store and route table
 
-As we can see in the service path and message routing defined above, in `swbusd`, a route / service path can be at regional level, or down to service level, so not all routes needs to be sends to its peer.
+The core of the network management is the connection store and route table inside the `swbus-core`.
 
-To control how wide a route will be broadcast, we have a scope defined for each route. When we add a route in `swbusd`, such as new service id or new peer being added, it will check the scope and broadcast the new route based on the scope:
+Whenever a new connection is estabilished, we will add this connection to the connection store:
 
-- NODE: The route will not be sent to any peer.
-- CLUSTER: The route will be sent to all peer in the same cluster.
-- REGION: The route will be sent to all peer in the same region.
-- GLOBAL: The route will be sent to all peers.
+- Each connection will be a bi-directional gRPC stream.
+- A swbus connection will be created for each connection, whilch maintains:
+  - The connection metadata
+  - A worker for reading and writing messages
+  - A proxy factory so that anyone can create a proxy to send messages to the connection
 
-```protobuf
-```
+With this, we will update the route table so we can route message to this connection.
 
-## Initial network setup
+## Multiplexer and route table
 
-When `swbusd` is launched, it will read the configuration of the network it tries to build, which contains all the peer information. Each peer will contain the following key information:
+The route table and message relay functionality is implemented by the `SwbusMultiplexer` in the `swbus-core`.
 
-- IP endpoint of the peer `swbusd` gRPC server
-- Service Path of the peer, with the region id, cluster id and node id. No service locator or resource location will be provided.
+The route table is essentially a hash map with a string (service path) as the key and a next hop object as value. The next hop object will contain:
 
-```yaml
-ids:
-- region-a/cluster-a/10.0.0.1-dpu0
-peers:
-- id: region-a/cluster-a/10.0.0.2-dpu0
-  endpoint: 10.0.0.2:8000
-- id: region-a/cluster-a/10.0.0.2-dpu1
-  endpoint: 10.0.0.2:8001
-...
-```
-
-After initial setup, the network will be setup with routes in each `swbusd` setup as below:
-
-```mermaid
-```
-
-## Service locator announcement 
-
-Once the endpoints are connected, all services will start to connect to `swbusd` and announce the service locators.
-
-
-
-
-```mermaid
-```
-
-# Failure handling
-
-# Debug infra
-
-## Ping
-
-## Trace Route
-
-# Switch Bus Core
-
-On high level, the architecture of the switch bus core is shown as below.
+- The connection proxy that can relay the message to the connection.
+- The hop count that will be used for route update, so we only have the shortest path in the route table.
 
 ```mermaid
 classDiagram
@@ -273,3 +239,97 @@ classDiagram
     SwbusConnProxy .. SwbusConnWorker : Queue message to worker\nvia mpsc channel
     SwbusConnWorker --> SwbusMultiplexer : Forward message to Mux\nfor message forwarding
 ```
+
+The route table will be updated in serveral situations:
+
+- When a new connection gets established, the initial route entries will be added. No matter if the connection is created locally or remotely, the hop count will be considered as 1.
+- Route registration query and response: Every 1s, `swbusd` will sends a route registration query to all peers, and all peers will respond with their route table in full.
+
+## Route scope and connection type
+
+As we can see in the service path and message routing defined above, in `swbusd`, a route / service path can be at regional level, or down to service level, so not all routes needs to be sends to its peer.
+
+To control how wide a route will be broadcast, we have a scope defined for each route. When we add a route in `swbusd`, such as new service id or new peer being added, it will check the scope and broadcast the new route based on the scope:
+
+- Client: This route will not be sent to any peer and reversed to CLI usage only.
+- Node: The route will not be sent to any peer.
+- Cluster: The route will be sent to all peer in the same cluster.
+- Region: The route will be sent to all peer in the same region.
+- Global: The route will be sent to all peers.
+
+To work with the scope, each connection will also have a type defined that matches the route scope, which can be:
+
+- Client: This connection is only for CLI usage.
+- Node: This connection is coming from the same node.
+- Cluster: This connection is coming from the same cluster.
+- Region: This connection is coming from the same region.
+- Global: This connection is coming from different regions.
+
+## Initial network setup
+
+When `swbusd` is launched, it will read the network configuration, such as routes needs to be announced, and all peers it needs to connect.
+
+Each peer will contain the following key information:
+
+- IP endpoint of the peer `swbusd` gRPC server
+- Service Path of the peer, with the region id, cluster id and node id. No service locator or resource location will be provided.
+
+The configuration looks as below:
+
+```yaml
+# Routes that will be advertised to all peers
+routes:
+- key: region-a/cluster-a/10.0.0.1-dpu0
+  scope: cluster
+peers:
+- id: region-a/cluster-a/10.0.0.2-dpu0
+  endpoint: 10.0.0.2:8000
+  type: cluster
+- id: region-a/cluster-a/10.0.0.3-dpu0
+  endpoint: 10.0.0.3:8000
+  type: cluster
+...
+```
+
+In our case, since all nodes are in the same cluster, and all initial routes are cluster scope, the network will soon converge into the state below:
+
+```mermaid
+graph TB
+  subgraph ClusterA
+    subgraph node1["10.0.0.1-dpu0"]
+      route12["Route: region-a/cluster-a/10.0.0.2-dpu0"]
+      route13["Route: region-a/cluster-a/10.0.0.3-dpu0"]
+    end
+    subgraph node2["10.0.0.2-dpu0"]
+      route21["Route: region-a/cluster-a/10.0.0.1-dpu0"]
+      route23["Route: region-a/cluster-a/10.0.0.3-dpu0"]
+    end
+    subgraph node3["10.0.0.3-dpu0"]
+      route31["Route: region-a/cluster-a/10.0.0.1-dpu0"]
+      route32["Route: region-a/cluster-a/10.0.0.2-dpu0"]
+    end
+
+    route12 --> node2
+    route13 --> node3
+    route21 --> node1
+    route23 --> node3
+    route31 --> node1
+    route32 --> node2
+  end
+```
+
+## Service locator announcement
+
+Once the endpoints are connected and initial routes are setup, all services will start to connect to `swbusd` and announce the service locators.
+
+```mermaid
+```
+
+# Failure handling
+
+# Debug infra
+
+## Ping
+
+## Trace Route
+

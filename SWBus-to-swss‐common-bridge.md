@@ -49,7 +49,7 @@ let redis = Redis::start();
 let db = DbConnector::new_unix(0, &redis.sock, 0);
 let pst = ProducerStateTable::new(db.clone(), "my_table");
 let svc_path = ServicePath::with_service("region-a", "switch-cluster-a", "10.0.0.1-dpu0", "redis", "APPL.my_table");
-let swss_filter = SwbusSwssFilter::with_producer(svc_path, pst).build();
+let swss_filter = SwbusSwssFilter::with_producer_state(svc_path, pst).build();
 // Register the filter to the SwbusRuntime.
 ```
 
@@ -65,7 +65,7 @@ let redis = Redis::start();
 let db = DbConnector::new_unix(0, &redis.sock, 0);
 let cst = ConsumerStateTable::new(db.clone(), "my_table", None, None);
 let svc_path = ServicePath::with_service("region-a", "switch-cluster-a", "10.0.0.1-dpu0", "redis", "APPL.my_table");
-let swss_filter = SwbusSwssFilter::with_consumer(svc_path, cst, |msg| {
+let swss_filter = SwbusSwssFilter::with_consumer_state(svc_path, cst, |msg| {
     // Create the destination service path based on the message
     // For example, the message is coming from the same service
     ServicePath::with_service("region-a", "switch-cluster-a", "10.0.0.1-dpu0", "hamgrd", "0", "hascope", msg.get_key())

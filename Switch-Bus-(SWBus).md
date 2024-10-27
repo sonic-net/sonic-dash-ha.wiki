@@ -246,21 +246,23 @@ The route table will be updated in serveral situations:
 
 As we can see in the service path and message routing defined above, in `swbusd`, a route / service path can be at regional level, or down to service level, so not all routes needs to be sends to its peer.
 
-To control how wide a route will be broadcast, we have a scope defined for each route. When we add a route in `swbusd`, such as new service id or new peer being added, it will check the scope and broadcast the new route based on the scope:
+To control how wide a route will be broadcast, we first defined a type for each connection, that describes the purpose or origin of the connection and determines what kind of routes it will receive:
 
-- Client: This route will not be sent to any peer and reversed to CLI usage only.
-- Node: The route will not be sent to any peer.
-- Cluster: The route will be sent to all peer in the same cluster.
-- Region: The route will be sent to all peer in the same region.
-- Global: The route will be sent to all peers.
+- Client: This connection is coming from CLI implementation.
+- Node: This connection is estabilished for intra-node communication for all services on that node.
+- Cluster: This connection is estabilished for cross-node communication within the same cluster.
+- Region: This connection is estabilished for cross-cluster communication within the same region.
+- Global: This connection is estabilished for cross-region communication.
 
-To work with the scope, each connection will also have a type defined that matches the route scope, which can be:
+When a route is added in `swbusd`, e.g., new peer is connected or new routes received from other peers, the route will be broadcasted to its peer based on the route scope and connection type as below:
 
-- Client: This connection is only for CLI usage.
-- Node: This connection is coming from the same node.
-- Cluster: This connection is coming from the same cluster.
-- Region: This connection is coming from the same region.
-- Global: This connection is coming from different regions.
+| Peer Connection Type<br>---<br>Route Scope | Client | Node | Cluster | Region | Global |
+|-------------|--------|------|---------|--------|--------|
+| Client      | No     | No   | No      | No     | No     |
+| Node        | No     | No   | No      | No     | No     |
+| Cluster     | No     | No   | Yes     | No     | No     |
+| Region      | No     | No   | Yes     | Yes    | No     |
+| Global      | No     | No   | Yes     | Yes    | Yes    |
 
 # Network setup
 

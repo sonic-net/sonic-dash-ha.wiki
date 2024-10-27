@@ -187,7 +187,7 @@ The life of a packet is as follows:
 
 # Network management
 
-## Connection store and route table
+## Connection store
 
 The core of the network management is the connection store and route table inside the `swbus-core`.
 

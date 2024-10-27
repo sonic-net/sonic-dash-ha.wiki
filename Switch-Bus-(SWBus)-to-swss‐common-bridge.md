@@ -50,7 +50,7 @@ let db = DbConnector::new_unix(0, &redis.sock, 0);
 let pst = ProducerStateTable::new(db.clone(), "my_table");
 let svc_path = ServicePath::with_service("region-a", "switch-cluster-a", "10.0.0.1-dpu0", "redis", "APPL.my_table");
 let swss_filter = SwbusSwssFilter::with_producer(svc_path, pst).build();
-// Register the filter to the swbus-api
+// Register the filter to the SwbusRuntime.
 ```
 
 ## Consumer channels
@@ -63,24 +63,63 @@ Consumer channels are incoming channels that the service will use to receive mes
 ```rust
 let redis = Redis::start();
 let db = DbConnector::new_unix(0, &redis.sock, 0);
-let cst = ConsumerStateTable::new(db.clone(), "my_table");
+let cst = ConsumerStateTable::new(db.clone(), "my_table", None, None);
 let svc_path = ServicePath::with_service("region-a", "switch-cluster-a", "10.0.0.1-dpu0", "redis", "APPL.my_table");
 let swss_filter = SwbusSwssFilter::with_consumer(svc_path, cst, |msg| {
     // Create the destination service path based on the message
     // For example, the message is coming from the same service
     ServicePath::with_service("region-a", "switch-cluster-a", "10.0.0.1-dpu0", "hamgrd", "0", "hascope", msg.get_key())
 }).build();
-// Register the filter to the swbus-api
+// Register the filter to the SwbusRuntime.
 ```
 
 # Message routing and processing
 
-## Channel lookup for producer channels
+## Outgoing message processing
+
+When a resource sends out the message producer channel using swbus-api, the message will have the full serivce path. Message filter within the swbus-api will use the service path to find the corresponding producer channel and send the message to the channel.
 
 Once the producer channel `set` function is called, the swss message filter will generate the ACK message and send it back to the service, which indicates the message is successfully written in the channel.
 
 If sender didn't receive the ACK message and timed out, it should retry the message sending.
 
-## Message dispatching for consumer channels
+```mermaid
+sequenceDiagram
+    participant R as Resource
+    participant RT as SwbusRuntime
+    participant F as SwbusSwssFilter
+    participant PST as ProducerStateTable
+    participant DB as Redis
 
+    R->>RT: Send swbus message
+    RT->>F: Use destination service path<br>to find the message filter
+    F->>PST: Convert swbus message to<br>producer channel set call
+    PST->>DB: Update database with<br>the message info
+    alt is sucessful
+        F->>RT: Send ACK message back<br>to the sender<br>(SWBUS_ERROR_CODE_OK)
+        RT->>R: Receive ACK message
+    else is failed
+        F->>RT: Send FAIL message message back<br>to the sender<br>(SWBUS_ERROR_CODE_FAIL)
+        RT->>R: Receive FAIL message
+    end
+```
 
+## Incoming message dispatching
+
+When SwbusSwssFilter receives a message from the consumer channel, it will use the callback function to create the destination service path based on the message and send it to SwbusRuntime to forward the message properly.
+
+```mermaid
+sequenceDiagram
+    participant R as Resource
+    participant RT as SwbusRuntime
+    participant F as SwbusSwssFilter
+    participant CST as ConsumerStateTable
+    participant DB as Redis
+
+    DB->>F: Receive message from<br>consumer channel
+    F->>F: Use callback function to<br>create destination service path
+    F->>RT: Forward the message to<br>the destination service path
+    RT->>R: Receive the message
+```
+
+In the path of receiving, we don't need to respond the ACK message back to the SwbusSwssFilter, since there is no retry mechanism for the incoming message. If any ACK message is returned, it will be ignored by the SwbusSwssFilter.

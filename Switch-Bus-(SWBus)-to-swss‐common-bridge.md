@@ -12,9 +12,7 @@ Hence, for each pair of swss-common channels, we can define a single service pat
 
 <table>
     <tr>
-        <th>Region ID</th>
-        <th>Cluster ID</th>
-        <th>Node Id</th>
+        <th colspan="3">Node Locator</th>
         <th colspan="2">Service Locator</th>
         <th colspan="2">Resource Locator</th>
     </tr>

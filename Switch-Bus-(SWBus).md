@@ -136,63 +136,7 @@ Once the network is setup, it will form a mesh network between all the switches.
 
 As an exmaple, the network topology is shown as below.
 
-```mermaid
-graph LR
-  subgraph node1["10.0.0.1-dpu0"]
-    subgraph hamgrd1
-      subgraph swbus-api1
-        eni1["ENI: region-a/cluster-a/10.0.0.1-dpu0/hamgrd/0/hascope/eni-0a1b2c3d4e5f6"]
-        route-def1["Default Route: region-a/cluster-a/10.0.0.1-dpu0/hamgrd/0"]
-      end
-    end
-    subgraph swbusd1
-      route12["Route: region-a/cluster-a/10.0.0.2-dpu0"]
-      route13["Route: region-a/cluster-a/10.0.0.3-dpu0"]
-      route1l1["Route: region-a/cluster-a/10.0.0.1-dpu0/hamgrd/0"]
-    end
-  end
-  subgraph node2["10.0.0.2-dpu0"]
-    subgraph hamgrd2
-      subgraph swbus-api2
-        eni2["ENI: region-a/cluster-a/10.0.0.2-dpu0/hamgrd/0/hascope/eni-0a1b2c3d4e5f6"]
-        route-def2["Default Route: region-a/cluster-a/10.0.0.2-dpu0/hamgrd/0"]
-      end
-    end
-    subgraph swbusd2
-      route21["Route: region-a/cluster-a/10.0.0.1-dpu0"]
-      route23["Route: region-a/cluster-a/10.0.0.3-dpu0"]
-      route2l2["Route: region-a/cluster-a/10.0.0.2-dpu0/hamgrd/0"]
-    end
-  end
-  subgraph node3["10.0.0.3-dpu0"]
-    subgraph hamgrd3
-      subgraph swbus-api3
-        eni3["ENI: region-a/cluster-a/10.0.0.3-dpu0/hamgrd/0/hascope/eni-f6e5d4c3b2a10"]
-        route-def3["Default Route: region-a/cluster-a/10.0.0.3-dpu0/hamgrd/0"]
-      end
-    end
-    subgraph swbusd3
-      route31["Route: region-a/cluster-a/10.0.0.1-dpu0"]
-      route32["Route: region-a/cluster-a/10.0.0.2-dpu0"]
-      route3l3["Route: region-a/cluster-a/10.0.0.2-dpu0/hamgrd/0"]
-    end
-  end
-
-  route12 --> node2
-  route13 --> node3
-  route1l1 --> hamgrd1
-  route-def1 --> swbusd1
-
-  route21 --> node1
-  route23 --> node3
-  route2l2 --> hamgrd2
-  route-def2 --> swbusd2
-
-  route31 --> node1
-  route32 --> node2
-  route3l3 --> hamgrd3
-  route-def3 --> swbusd3
-```
+![swbus-topo-full](https://github.com/user-attachments/assets/c536f545-7dc9-42fb-ad58-314dbccfa72d)
 
 ## Message routing
 
@@ -346,34 +290,7 @@ peers:
 
 In our case, since all nodes are in the same cluster, and all initial routes are cluster scope, the network will soon converge into the state below:
 
-```mermaid
-graph TB
-  subgraph node1["10.0.0.1-dpu0"]
-    subgraph swbusd1
-      route12["Route: region-a/cluster-a/10.0.0.2-dpu0"]
-      route13["Route: region-a/cluster-a/10.0.0.3-dpu0"]
-    end
-  end
-  subgraph node2["10.0.0.2-dpu0"]
-    subgraph swbusd2
-      route21["Route: region-a/cluster-a/10.0.0.1-dpu0"]
-      route23["Route: region-a/cluster-a/10.0.0.3-dpu0"]
-    end
-  end
-  subgraph node3["10.0.0.3-dpu0"]
-    subgraph swbusd3
-      route31["Route: region-a/cluster-a/10.0.0.1-dpu0"]
-      route32["Route: region-a/cluster-a/10.0.0.2-dpu0"]
-    end
-  end
-
-  route12 --> node2
-  route13 --> node3
-  route21 --> node1
-  route23 --> node3
-  route31 --> node1
-  route32 --> node2
-```
+![swbus-topo-route-only](https://github.com/user-attachments/assets/9e1db1a7-a77f-4229-ab21-99136ecf4d5c)
 
 ## Service locator announcement
 
@@ -381,60 +298,7 @@ Once the endpoints are connected and initial routes are setup, all services will
 
 Since the network is structured, we don't need to announce the service locator to any peer, hence all service locator can be added using `Node` scope. The end results is shown below:
 
-```mermaid
-graph LR
-  subgraph node1["10.0.0.1-dpu0"]
-    subgraph hamgrd1
-      subgraph swbus-api1
-        route-def1["Default Route: region-a/cluster-a/10.0.0.1-dpu0/hamgrd/0"]
-      end
-    end
-    subgraph swbusd1
-      route12["Route: region-a/cluster-a/10.0.0.2-dpu0"]
-      route13["Route: region-a/cluster-a/10.0.0.3-dpu0"]
-      route1l1["Route: region-a/cluster-a/10.0.0.1-dpu0/hamgrd/0"]
-    end
-  end
-  subgraph node2["10.0.0.2-dpu0"]
-    subgraph hamgrd2
-      subgraph swbus-api2
-        route-def2["Default Route: region-a/cluster-a/10.0.0.2-dpu0/hamgrd/0"]
-      end
-    end
-    subgraph swbusd2
-      route21["Route: region-a/cluster-a/10.0.0.1-dpu0"]
-      route23["Route: region-a/cluster-a/10.0.0.3-dpu0"]
-      route2l2["Route: region-a/cluster-a/10.0.0.2-dpu0/hamgrd/0"]
-    end
-  end
-  subgraph node3["10.0.0.3-dpu0"]
-    subgraph hamgrd3
-      subgraph swbus-api3
-        route-def3["Default Route: region-a/cluster-a/10.0.0.3-dpu0/hamgrd/0"]
-      end
-    end
-    subgraph swbusd3
-      route31["Route: region-a/cluster-a/10.0.0.1-dpu0"]
-      route32["Route: region-a/cluster-a/10.0.0.2-dpu0"]
-      route3l3["Route: region-a/cluster-a/10.0.0.2-dpu0/hamgrd/0"]
-    end
-  end
-
-  route12 --> node2
-  route13 --> node3
-  route1l1 --> hamgrd1
-  route-def1 --> swbusd1
-
-  route21 --> node1
-  route23 --> node3
-  route2l2 --> hamgrd2
-  route-def2 --> swbusd2
-
-  route31 --> node1
-  route32 --> node2
-  route3l3 --> hamgrd3
-  route-def3 --> swbusd3
-```
+![swbus-topo-with-service](https://github.com/user-attachments/assets/15298132-2545-45d0-964e-a09642d54605)
 
 ## Resource location announcement
 

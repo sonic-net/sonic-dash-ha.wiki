@@ -308,11 +308,24 @@ The end result will be the same as the example shown in the "Network topology" s
 
 # Failure handling
 
+Whenever a connection is broken, it will be detected by the `SwbusConnWorker`, due to the gRPC stream being closed. Then, then worker will break out of the worker loop and unregister itself from the Multiplexer, which getting the route table updated accordingly.
 
+TODO: Aggresive retry and backoff mechanism for `swbusd` initialted connections.
 
 # Debug infra
 
+To debug message routing issues, SWBus supports 2 type of messages: `Ping` and `TraceRoute`, which act similarly as the ICMP ping and trace route and frequently used in debugging regular network issues.
+
+Both messages are handled in the same way - whenever Multiplexer or `swbus-api` receives the message, it will check these infra messages and handle them accordingly.
+
 ## Ping
+
+- A `Ping` message contains the same header as regular messages, which contains the source and destination service path as well as the TTL.
+- When a `Ping` message is received by the endpoint (`swbus-api`), it will respond with an ACK message, which serves as the `Pong`.
+- If the ttl of the `Ping` message reaches 0 in the multiplexer, it will respond with a `SWBUS_ERROR_CODE_UNREACHABLE` error, otherwise, Multiplexer will forward the message to the next hop just like the regular message.
 
 ## Trace Route
 
+- A `TraceRouteRequest` message contains the same header as regular messages, which contains the source and destination service path as well as the TTL.
+- If the ttl of the `TraceRouteRequest` message reaches 0 in the multiplexer, it will respond with a `SWBUS_ERROR_CODE_UNREACHABLE` error. Otherwise, Multiplexer will first respond a `TraceRouteResponse` message with the same trace id, then forward the message to the next hop just like the regular message.
+- When a `TraceRouteRequest` message is received by the endpoint (`swbus-api`), it will respond with an ACK message, which serves as the complete signal of the trace route.

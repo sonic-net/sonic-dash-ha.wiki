@@ -1,3 +1,3 @@
 - [SWBus (Switch Bus)](https://github.com/sonic-net/sonic-dash-ha/wiki/SWBus-(Switch-Bus))
   - [SWBus to swss‐common bridge](https://github.com/sonic-net/sonic-dash-ha/wiki/SWBus-to-swss%E2%80%90common-bridge)
-- [SWBus Actor Framework](https://github.com/sonic-net/sonic-dash-ha/wiki/SWBus-Actor-Framework)
+- [Actor as resource](https://github.com/sonic-net/sonic-dash-ha/wiki/Actor-as-resource)

@@ -324,10 +324,14 @@ Both messages are handled in the same way - whenever Multiplexer or `swbus-api` 
 
 - A `Ping` message contains the same header as regular messages, which contains the source and destination service path as well as the TTL.
 - When a `Ping` message is received by the endpoint (`swbus-api`), it will respond with an ACK message, which serves as the `Pong`.
-- If the ttl of the `Ping` message reaches 0 in the multiplexer, it will respond with a `SWBUS_ERROR_CODE_UNREACHABLE` error, otherwise, Multiplexer will forward the message to the next hop just like the regular message.
+- If the ttl of the `Ping` message reaches 0 in the multiplexer, it will respond with a `SWBUS_ERROR_CODE_UNREACHABLE` error.
+- If not route is found, it will respond with a `SWBUS_ERROR_CODE_NO_ROUTE` error.
+- Otherwise, Multiplexer will forward the message to the next hop just like the regular message.
 
 ## Trace Route
 
 - A `TraceRouteRequest` message contains the same header as regular messages, which contains the source and destination service path as well as the TTL.
-- If the ttl of the `TraceRouteRequest` message reaches 0 in the multiplexer, it will respond with a `SWBUS_ERROR_CODE_UNREACHABLE` error. Otherwise, Multiplexer will first respond a `TraceRouteResponse` message with the same trace id, then forward the message to the next hop just like the regular message.
+- If the ttl of the `TraceRouteRequest` message reaches 0 in the multiplexer, it will respond with a `SWBUS_ERROR_CODE_UNREACHABLE` error. 
+- If not route is found, it will respond with a `SWBUS_ERROR_CODE_NO_ROUTE` error.
+- Otherwise, Multiplexer will first respond a `TraceRouteResponse` message with the same trace id, then forward the message to the next hop just like the regular message.
 - When a `TraceRouteRequest` message is received by the endpoint (`swbus-api`), it will respond with an ACK message, which serves as the complete signal of the trace route.

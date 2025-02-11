@@ -254,13 +254,13 @@ To control how wide a route will be broadcast, we first defined a type for each 
 
 When a route is added in `swbusd`, e.g., new peer is connected or new routes received from other peers, the route will be broadcasted to its peer based on the route scope and connection type as below:
 
-| Peer Connection Type<br>---<br>Route Scope | Client | Node | Cluster (Intra-Cluster) | Region (Inter-Cluster) | Global (Inter-Region) |
+| Peer Connection Type<br>---<br>Route Scope | Client | Node | Intra-Cluster | Inter-Cluster | Inter-Region |
 |-------------|--------|------|---------|--------|--------|
 | Client      | No     | No   | No      | No     | No     |
 | Node        | No     | No   | No      | No     | No     |
-| Cluster     | No     | No   | Yes     | No     | No     |
-| Region      | No     | No   | Yes     | Yes    | No     |
-| Global      | No     | No   | Yes     | Yes    | Yes    |
+| Intra-Cluster | No     | No   | Yes     | No     | No     |
+| Inter-Cluster | No     | No   | Yes     | Yes    | No     |
+| Inter-Region | No     | No   | Yes     | Yes    | Yes    |
 
 # Network setup
 

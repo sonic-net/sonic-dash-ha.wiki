@@ -59,4 +59,4 @@ Pros:
 Cons:
 - Open questions:
   - How to implement the special behavior in the big framework (swss bridge, state, actor dispatcher) as small actors?
-- Need unsubscribe feature from swbus, to when an actor quits it should 
+- Need unsubscribe feature from swbus, - when an actor quits it should no longer be routed to. 

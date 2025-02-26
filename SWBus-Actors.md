@@ -2,9 +2,9 @@
 
 # Overview
 
-To simplify building the services, we recommend to build the service using actor model. 
+To simplify building the services, we recommend building services using the actor model. 
 
-This approach fits the things we are doing in SONiC well, because we are essentially managing the state of each resources, such as port, lag, and so on, based on the change of system states or messages/requests sends from other services. The actor model can easily ensure that the resource management logic is safe (no cross-resource data access, hence no data locks or race conditions) as well as can easily scale in the future (actors can be easily mapped onto any number of threads).
+This approach fits the things we are doing in SONiC well, because we are essentially managing the state of each resources, such as port, lag, and so on, based on changes of system states or messages/requests sent from other services. The actor model can easily ensure that the resource management logic is safe (no cross-resource data access, hence no data locks or race conditions) as well as can easily scale in the future (actors can be easily mapped onto any number of threads).
 
 
 # Simpler model, gen_server-like

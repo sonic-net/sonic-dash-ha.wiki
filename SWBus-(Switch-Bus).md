@@ -238,7 +238,6 @@ classDiagram
 The route table will be updated in serveral situations:
 
 - When a new connection gets established, the initial route entries will be added. No matter if the connection is created locally or remotely, the hop count will be considered as 1.
-- Route registration query and response: Every 1s, `swbusd` will sends a route registration query to all peers, and all peers will respond with their route table in full.
 
 ## Route scope and connection type
 
@@ -261,6 +260,26 @@ When a route is added in `swbusd`, e.g., new peer is connected or new routes rec
 | Intra-Cluster | No     | No   | Yes     | No     | No     |
 | Inter-Cluster | No     | No   | Yes     | Yes    | No     |
 | Inter-Region | No     | No   | Yes     | Yes    | Yes    |
+
+## Route Exchange Working Theory
+Whenever there is a change to the local route table, swbusd will send route announcement to all the connections that are of InCluster, InRegion or Global type. The change can be triggered in 3 situations.
+- A new connection is established with a peer swbusd. The service path of the peer carried in the initial connection will be added to the local route table.
+- A connection to a peer swbusd is lost. All the routes from the peer via the connection will be removed from the route table.
+- Received route announcement from peer swbusd and local route table is updated after processing the announcement
+
+### Route Announcement
+An asynchronous tokio task, RouteAnnouncer, is spawned when swbusd is brought up. It is responsible to send route announcement to peer swbusd. A channel is created between multiplexer and RouteAnnouncer to carry route announcement requests. Multiplexer as producer creates the request triggered by the 3 situations above. The latter pull requests from the channel and send route announcement to each connected peer. If there are multiple requests in the channel, it will only send one route announcement instead of one per request.
+
+- To process a request, RouteAnnouncer will first pull all the connections from Multiplexer. For each connection, based on the connection type, it asks Multiplexer to export its route table. 
+- Multiplexer exports one route per route target with the lowest hop-count. There could be multiple routes per target in the local route table. But only one per target with the lowest hop-count.
+- Multiplexer skips the route entry with the lowest hop-count if nexthop is over the connection to which the RouteAnnouncer is exporting the routes.
+- If there is an alternative path for the route target that is also of the lowest hop-count, the route entry is exported. Otherwise, the route target is excluded completely. Basically, swbusd doesn't announce a route to a peer if the route's nexthop is via the peer. This is to avoid routing loop if the peer swbusd loses its path to the route target. If the local swbusd does offer an alternative path to the route target with higher hop-count, when peer swbusd loses its path to the route target, it will send route announcement to the local swbusd with the route removed. The local will remove the route entry and expose the alternative path as the lowest hop-count. It will announce this route to the peer swbusd, after which the peer have a route through the alternative path.
+
+### Route Updade
+- Multiplexer keeps announced routes per connection. When swbusd receives a new route announcement from the same connection, it finds new routes and deleted routes by comparing to the previous announced routes. 
+- Multiplexer will first remove the deleted route entries then add the new ones. 
+- When adding new routes, it will skip the ones matching 'my-routes', which are the ones it advertises to the peers (see 'routes' in below yaml config). My-routes are considered permanent and of the lowest cost.
+- If local route table is updated after processing the route announcement, it will send a route announce request RouterAnnouncer.
 
 # Network setup
 
@@ -335,3 +354,54 @@ Both messages are handled in the same way - whenever Multiplexer or `swbus-api` 
 - If not route is found, it will respond with a `SWBUS_ERROR_CODE_NO_ROUTE` error.
 - Otherwise, Multiplexer will first respond a `TraceRouteResponse` message with the same trace id, then forward the message to the next hop just like the regular message.
 - When a `TraceRouteRequest` message is received by the endpoint (`swbus-api`), it will respond with an ACK message, which serves as the complete signal of the trace route.
+
+# swbus-edge
+swbus-edge is a component running in swbus client, such as hamgrd. It connects to the local swbusd with a service path representing all resources under the service. swbusd will route messages to the service to swbus-edge. swbus client registers handlers, each with a service path of a target resource. swbus-edge route message to the corresponding handler based on the service path. swbus-edge sends outgoing messages, those not matching any local routes, to swbusd. Below is the UML diagram of swbus-edge.
+
+classDiagram
+
+class SwbusCoreClient {
+    +new()
+    +register_svc()
+    +unregister_svc()
+    +push_svc()
+    +connect()
+    +start()
+    +send()
+}
+
+class SwbusEdgeRuntime {
+    +new()
+    +start()
+    +add_handler()
+    +add_private_handler()
+    +send()
+}
+
+class SwbusMessageRouter {
+    +new()
+    +start() Result
+    +add_route()
+    +add_private_route()
+}
+
+class SwbusMessageHandlerProxy {
+    +new()
+    +send()
+}
+
+class SimpleSwbusEdgeClient {
+    +new()
+    +recv()
+    +handle_received_message()
+    +send()
+    +send_raw()
+    +outgoing_message_to_swbus_message()
+}
+
+SwbusEdgeRuntime --> SwbusMessageRouter : has
+SwbusMessageRouter --> SwbusCoreClient : has
+SwbusMessageRouter --> RouteMap : uses
+RouteMap "1" *--> "n" SwbusMessageHandlerProxy : has
+SwbusMessageHandlerProxy --> SwbusMessage : uses
+SimpleSwbusEdgeClient --> SwbusEdgeRuntime : uses

@@ -358,6 +358,7 @@ Both messages are handled in the same way - whenever Multiplexer or `swbus-api` 
 # swbus-edge
 swbus-edge is a component running in swbus client, such as hamgrd. It connects to the local swbusd with a service path representing all resources under the service. swbusd will route messages to the service to swbus-edge. swbus client registers handlers, each with a service path of a target resource. swbus-edge route message to the corresponding handler based on the service path. swbus-edge sends outgoing messages, those not matching any local routes, to swbusd. Below is the UML diagram of swbus-edge.
 
+```mermaid
 classDiagram
 
 class SwbusCoreClient {
@@ -405,3 +406,4 @@ SwbusMessageRouter --> RouteMap : uses
 RouteMap "1" *--> "n" SwbusMessageHandlerProxy : has
 SwbusMessageHandlerProxy --> SwbusMessage : uses
 SimpleSwbusEdgeClient --> SwbusEdgeRuntime : uses
+```
